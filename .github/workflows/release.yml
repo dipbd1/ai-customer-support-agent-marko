@@ -51,8 +51,19 @@ jobs:
         run: npm run eval -- --report
         env:
           # Without these (a fork, or not set yet) the stand-in model is used, and the report says so.
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_FALLBACK_API_KEY: ${{ secrets.LLM_FALLBACK_API_KEY }}
+          # Repository variables. Not set means the default in src/config.ts.
+          LLM_BASE_URL: ${{ vars.LLM_BASE_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          LLM_REASONING_EFFORT: ${{ vars.LLM_REASONING_EFFORT }}
+          LLM_PRICE_INPUT: ${{ vars.LLM_PRICE_INPUT }}
+          LLM_PRICE_OUTPUT: ${{ vars.LLM_PRICE_OUTPUT }}
+          LLM_FALLBACK_BASE_URL: ${{ vars.LLM_FALLBACK_BASE_URL }}
+          LLM_FALLBACK_MODEL: ${{ vars.LLM_FALLBACK_MODEL }}
+          LLM_FALLBACK_REASONING_EFFORT: ${{ vars.LLM_FALLBACK_REASONING_EFFORT }}
+          LLM_FALLBACK_PRICE_INPUT: ${{ vars.LLM_FALLBACK_PRICE_INPUT }}
+          LLM_FALLBACK_PRICE_OUTPUT: ${{ vars.LLM_FALLBACK_PRICE_OUTPUT }}
       - name: Show the report
         if: always()
         run: cat reports/evaluation.md >> "$GITHUB_STEP_SUMMARY"

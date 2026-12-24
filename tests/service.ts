@@ -14,7 +14,8 @@ export async function startService(settings: Partial<Record<keyof Config, string
   const [database, model, payments] = await Promise.all([freshDatabase(), startModelStub(), startFakePayments()]);
   const config = loadConfig({
     DATABASE_URL: database.appUrl, PAYMENTS_URL: payments.url, PAYMENT_TIMEOUT_MS: "300", REFUND_LEASE_MS: "1000",
-    REFUND_RETRY_BASE_MS: "1", GEMINI_API_KEY: "test", GROQ_API_KEY: "test", GEMINI_BASE_URL: model.url, GROQ_BASE_URL: model.url,
+    REFUND_RETRY_BASE_MS: "1", LLM_API_KEY: "test", LLM_BASE_URL: `${model.url}/v1`,
+    LLM_FALLBACK_API_KEY: "test", LLM_FALLBACK_BASE_URL: `${model.url}/fallback/v1`,
     MODEL_TIMEOUT_MS: "400", TURN_LEASE_MS: "1500", EARLIER_MESSAGE_WAIT_MS: "200", WEBHOOK_WAIT_MS: "5000", ...settings,
   });
   const boss = createBoss(database.appUrl, { worker: false });
