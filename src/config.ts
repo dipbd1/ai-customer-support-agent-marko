@@ -11,7 +11,7 @@ const schema = z.object({
   PAYMENTS_URL: z.string().default("http://localhost:9000"),
   /** Longer than the provider's slowest answer (12 s), so most late answers are still heard. */
   PAYMENT_TIMEOUT_MS: z.coerce.number().int().default(15_000),
-  /** How long one worker owns a refund. Must be longer than a lookup plus a payment call. */
+  /** How long one worker owns a refund. Must be longer than two lookups plus a payment call. */
   REFUND_LEASE_MS: z.coerce.number().int().default(60_000),
   REFUND_MAX_ATTEMPTS: z.coerce.number().int().default(10),
   REFUND_RETRY_BASE_MS: z.coerce.number().int().default(2_000),
@@ -49,8 +49,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (config.TURN_LEASE_MS <= 2 * config.MODEL_TIMEOUT_MS) {
     throw new Error("TURN_LEASE_MS must be longer than two model timeouts");
   }
-  if (config.REFUND_LEASE_MS <= 2 * config.PAYMENT_TIMEOUT_MS) {
-    throw new Error("REFUND_LEASE_MS must be longer than two payment timeouts");
+  if (config.REFUND_LEASE_MS <= 3 * config.PAYMENT_TIMEOUT_MS) {
+    throw new Error("REFUND_LEASE_MS must be longer than two lookups and a payment call");
   }
   return config;
 }

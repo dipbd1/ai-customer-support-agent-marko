@@ -136,6 +136,7 @@ CREATE TABLE "refunds" (
 	"decided_at" timestamp with time zone,
 	"attempts" integer DEFAULT 0 NOT NULL,
 	"next_attempt_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"first_sent_at" timestamp with time zone,
 	"lease_token" uuid,
 	"lease_until" timestamp with time zone,
 	"retry_cleared" boolean DEFAULT false NOT NULL,

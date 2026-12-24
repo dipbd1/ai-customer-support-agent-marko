@@ -1,5 +1,5 @@
 {
-  "id": "21168dc7-e3b3-4023-b026-557ca0ab6ace",
+  "id": "900da841-5dbf-44c5-9f0f-15475a691d62",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -1060,6 +1060,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "first_sent_at": {
+          "name": "first_sent_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         },
         "lease_token": {
           "name": "lease_token",

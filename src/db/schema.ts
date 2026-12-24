@@ -107,6 +107,8 @@ export const refunds = pgTable("refunds", {
   decidedAt: time("decided_at"),
   attempts: integer().notNull().default(0),
   nextAttemptAt: time("next_attempt_at").notNull().defaultNow(),
+  /** When the provider was first called. Used to tell whether it has lost records since. */
+  firstSentAt: time("first_sent_at"),
   leaseToken: uuid("lease_token"),
   leaseUntil: time("lease_until"),
   /** A person checked the provider and accepted a retry although its records looked lost. */
