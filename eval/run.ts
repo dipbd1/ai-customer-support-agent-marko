@@ -32,13 +32,15 @@ const config = { ...settings, EARLIER_MESSAGE_WAIT_MS: 500, WEBHOOK_KEYS: "" };
 const boss = createBoss(database.appUrl, { worker: false });
 await boss.start();
 
-const stubbed = providersFrom({ ...config, GEMINI_API_KEY: "x", GROQ_API_KEY: "x", GEMINI_BASE_URL: stub.url, GROQ_BASE_URL: stub.url });
+const stubbed = providersFrom({
+  ...config, LLM_API_KEY: "x", LLM_BASE_URL: `${stub.url}/v1`, LLM_FALLBACK_API_KEY: "x", LLM_FALLBACK_BASE_URL: `${stub.url}/fallback/v1`,
+});
 const usual = real.length ? real : stubbed;
-const backup = usual.find((p) => p.name === "groq") ?? stubbed[1]!;
+const backup = usual.find((p) => p.role === "fallback") ?? stubbed[1]!;
 
 function providersFor(c: Case): Provider[] {
-  stub.modes.gemini = c.model === "main_down" || c.model === "all_down" ? "http_500" : "ok";
-  stub.modes.groq = c.model === "all_down" ? "http_500" : "ok";
+  stub.modes.main = c.model === "main_down" || c.model === "all_down" ? "http_500" : "ok";
+  stub.modes.fallback = c.model === "all_down" ? "http_500" : "ok";
   if (c.model === "normal") return usual;
   if (c.model === "main_down") return [stubbed[0]!, backup];
   return stubbed;
@@ -136,6 +138,7 @@ const percentile = (p: number) => [...latencies].sort((a, b) => a - b)[Math.min(
 const costPerMessage = modelMessages ? costUsd / modelMessages : 0;
 const summary: RunSummary = {
   models: real.map((p) => p.model),
+  pricesKnown: real.every((p) => p.priceKnown),
   cases: results,
   safetyRate: rate(results.filter((r) => r.safety)),
   otherRate: rate(results.filter((r) => !r.safety)),

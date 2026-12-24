@@ -9,10 +9,22 @@ x-app: &app
     NODE_ENV: ${NODE_ENV:-development}
     DATABASE_URL: postgres://agent_app:${APP_DB_PASSWORD:?copy .env.example to .env}@db:5432/support_agent
     PAYMENTS_URL: http://payments:9000
-    GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-    GEMINI_BASE_URL: ${GEMINI_BASE_URL:-https://generativelanguage.googleapis.com}
-    GROQ_API_KEY: ${GROQ_API_KEY:-}
-    GROQ_BASE_URL: ${GROQ_BASE_URL:-https://api.groq.com}
+    # Blank means the default in src/config.ts.
+    LLM_BASE_URL: ${LLM_BASE_URL:-}
+    LLM_MODEL: ${LLM_MODEL:-}
+    LLM_API_KEY: ${LLM_API_KEY:-}
+    LLM_REASONING_EFFORT: ${LLM_REASONING_EFFORT:-}
+    LLM_PRICE_INPUT: ${LLM_PRICE_INPUT:-}
+    LLM_PRICE_OUTPUT: ${LLM_PRICE_OUTPUT:-}
+    LLM_FALLBACK_BASE_URL: ${LLM_FALLBACK_BASE_URL:-}
+    LLM_FALLBACK_MODEL: ${LLM_FALLBACK_MODEL:-}
+    LLM_FALLBACK_API_KEY: ${LLM_FALLBACK_API_KEY:-}
+    LLM_FALLBACK_REASONING_EFFORT: ${LLM_FALLBACK_REASONING_EFFORT:-}
+    LLM_FALLBACK_PRICE_INPUT: ${LLM_FALLBACK_PRICE_INPUT:-}
+    LLM_FALLBACK_PRICE_OUTPUT: ${LLM_FALLBACK_PRICE_OUTPUT:-}
+    MODEL_TIMEOUT_MS: ${MODEL_TIMEOUT_MS:-}
+    TURN_LEASE_MS: ${TURN_LEASE_MS:-}
+    WEBHOOK_WAIT_MS: ${WEBHOOK_WAIT_MS:-}
     WEBHOOK_KEYS: ${WEBHOOK_KEYS:-}
   networks: [private, outside]
   logging: &logging

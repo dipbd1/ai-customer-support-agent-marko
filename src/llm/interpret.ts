@@ -1,3 +1,5 @@
+import { APIError } from "openai";
+import { ZodError } from "zod";
 import { interpretationSchema, type Interpretation } from "../core/interpretation.ts";
 import type { InterpretInput } from "./prompt.ts";
 import type { Provider } from "./providers.ts";
@@ -32,8 +34,9 @@ export async function interpret(providers: Provider[], input: InterpretInput, ti
       latencyMs: 0, inputTokens: 0, outputTokens: 0, costUsd: 0,
     };
     calls.push(call);
+    const signal = AbortSignal.timeout(timeoutMs);
     try {
-      const answer = await provider.ask(input, AbortSignal.timeout(timeoutMs));
+      const answer = await provider.ask(input, signal);
       call.inputTokens = answer.inputTokens;
       call.outputTokens = answer.outputTokens;
       call.costUsd = (answer.inputTokens * provider.price.input + answer.outputTokens * provider.price.output) / 1e6;
@@ -41,7 +44,7 @@ export async function interpret(providers: Provider[], input: InterpretInput, ti
       call.ok = true;
       return { interpretation, calls };
     } catch (error) {
-      call.error = describe(error);
+      call.error = describe(error, signal);
     } finally {
       call.latencyMs = Math.round(performance.now() - started);
     }
@@ -49,9 +52,13 @@ export async function interpret(providers: Provider[], input: InterpretInput, ti
   return { interpretation: null, calls };
 }
 
-function describe(error: unknown): string {
-  if (!(error instanceof Error)) return "unknown error";
-  if (error.name === "TimeoutError") return "timeout";
-  if (error.name === "ZodError" || error instanceof SyntaxError) return "invalid answer";
-  return error.message.slice(0, 200);
+/**
+ * Only fixed words and the status code. An error's own message can repeat the
+ * request, which holds customer text, so it is never saved.
+ */
+function describe(error: unknown, signal: AbortSignal): string {
+  if (signal.aborted) return "timeout";
+  if (error instanceof APIError && error.status) return `HTTP ${error.status}`;
+  if (error instanceof ZodError || error instanceof SyntaxError) return "invalid answer";
+  return "connection failed";
 }

@@ -22,11 +22,11 @@ cp .env.example .env      # then set the three passwords
 
 Choose a model in `.env`:
 
-- **With a key:** set `GEMINI_API_KEY`, and `GROQ_API_KEY` for the backup.
+- **With a key:** set `LLM_API_KEY` to a Gemini key, and `LLM_FALLBACK_API_KEY` to a Groq key for the backup. For another provider, see [Switch the model](#switch-the-model).
 - **Without a key:** set these two lines. A stand-in then answers the sample messages and a few simple requests such as `cancel ORD-1005`. It does not understand anything else.
   ```sh
-  GEMINI_API_KEY=stand-in
-  GEMINI_BASE_URL=http://model-stand-in:8090
+  LLM_API_KEY=stand-in
+  LLM_BASE_URL=http://model-stand-in:8090/v1
   ```
 
 ```sh
@@ -49,6 +49,46 @@ To start again from the original data:
 ```sh
 docker compose run --rm setup node src/db/reset.ts --yes
 ```
+
+## Switch the model
+
+Any provider with an OpenAI-compatible API works. Set these lines in `.env` and run `docker compose up -d`. The settings starting with `LLM_FALLBACK_` do the same for the backup.
+
+**Gemini, then Groq (default).** Only the keys are needed:
+
+```sh
+LLM_API_KEY=your-gemini-key
+LLM_FALLBACK_API_KEY=your-groq-key
+```
+
+**OpenRouter.** Copy the model name and its prices from OpenRouter's model page. Without prices, the recorded cost is only an estimate:
+
+```sh
+LLM_BASE_URL=https://openrouter.ai/api/v1
+LLM_API_KEY=your-openrouter-key
+LLM_MODEL=company/model-name
+LLM_PRICE_INPUT=
+LLM_PRICE_OUTPUT=
+```
+
+**Ollama on your own computer.** The app runs in Docker, so it reaches your Mac as `host.docker.internal`. Ollama ignores the key, but it must not be empty. The longer times are there because 6 seconds is short for a laptop:
+
+```sh
+LLM_BASE_URL=http://host.docker.internal:11434/v1
+LLM_API_KEY=ollama
+LLM_MODEL=a-model-you-have-pulled
+LLM_PRICE_INPUT=0
+LLM_PRICE_OUTPUT=0
+MODEL_TIMEOUT_MS=30000
+TURN_LEASE_MS=65000
+WEBHOOK_WAIT_MS=70000
+```
+
+Three rules:
+
+1. **Run the evaluation after every switch:** `npm run eval -- --report` (see [Work on it](#work-on-it)). Another model can read the same message differently. With Ollama, put `LLM_BASE_URL=http://localhost:11434/v1` in front of the command, because the evaluation runs outside Docker.
+2. **Choose a model that supports structured outputs (JSON schema).** Otherwise its answers can be refused as invalid, and messages go to the backup or a person.
+3. **Use two different companies** for the main model and the backup, so that one outage does not stop both.
 
 ## The webhook
 
@@ -89,7 +129,7 @@ webhook ─► save event ─► take the customer's turn ─► model reads ─
 | --- | --- |
 | `src/core/` | The rules: cleaning, policies, finding the order, decisions, reply texts. No database, no network |
 | `src/agent/` | Saving events, taking turns, one transaction per message |
-| `src/llm/` | The prompt, Gemini, Groq and the fallback between them |
+| `src/llm/` | The prompt, one client for every model provider, and the fallback between the main model and the backup |
 | `src/worker/`, `src/payments/` | Sending refunds, retries, picking up after a crash |
 | `src/api/` | Webhook, login, approvals, handovers, audit, policies |
 | `src/db/` | Schema, migrations, row-level security, data import |
@@ -155,7 +195,7 @@ To change a table, edit `src/db/schema.ts` and run `npm run db:generate -- --nam
 
 1. A Linux server (x86 or Arm) with Docker, ports 80 and 443 open, and a domain name that points to it.
 2. On the server, create `support-agent/.env` from `.env.example`, with `SITE_ADDRESS` set.
-3. In the GitHub repository settings, add the variables `DEPLOY_HOST` and `DEPLOY_USER`, and the secrets `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `GEMINI_API_KEY` and `GROQ_API_KEY`.
+3. In the GitHub repository settings, add the variables `DEPLOY_HOST` and `DEPLOY_USER`, and the secrets `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `LLM_API_KEY` and `LLM_FALLBACK_API_KEY`. To evaluate another model there, add variables with the same names as in `.env`, such as `LLM_BASE_URL` and `LLM_MODEL`. The server uses its own `.env`, so change both.
 
 Only Caddy is reachable from the internet. Postgres and the payment provider are on a private network.
 

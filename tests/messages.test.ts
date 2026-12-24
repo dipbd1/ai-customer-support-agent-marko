@@ -25,7 +25,7 @@ test("fifty copies of one event at once: one refund, one reply for all", async (
   expect(answers.filter((a) => !a.body.duplicate)).toHaveLength(1);
   expect(answers[0]!.body.actions).toEqual([{ type: "refund", order_id: "ORD-2001", state: "pending_approval", amount_bdt: 6800 }]);
   expect(await s.db.$count(t.refunds)).toBe(1);
-  expect(s.model.requests.gemini).toBe(1);
+  expect(s.model.requests.main).toBe(1);
 });
 
 test("a second message about the same refund joins the first", async () => {
@@ -97,16 +97,24 @@ test("a cancelled prepaid order gets its refund and payment job in the same comm
 test("the backup model answers when the main one is down, slow or talking nonsense", async () => {
   s.model.teach("hi", reading("en", intent("greeting")));
   for (const [i, mode] of (["http_500", "http_429", "hang", "not_json", "wrong_shape"] as const).entries()) {
-    s.model.modes.gemini = mode;
+    s.model.modes.main = mode;
     expect((await s.send("aurora", "01711000001", i + 1, "hi")).body.status).toBe("done");
   }
-  expect(s.model.requests.groq).toBe(5);
+  expect(s.model.requests.fallback).toBe(5);
   const calls = await s.db.select().from(t.modelCalls).orderBy(t.modelCalls.id);
   expect(calls.filter((c) => !c.ok).map((c) => c.error)).toEqual(["HTTP 500", "HTTP 429", "timeout", "invalid answer", "invalid answer"]);
 });
 
+test("a provider's error that repeats the customer's text is not saved with the call", async () => {
+  s.model.modes.main = s.model.modes.fallback = "http_500"; // The stand-in puts the whole prompt in its errors.
+  await s.send("aurora", "01711000001", 1, "my address is House 7, Banani");
+  const calls = await s.db.select().from(t.modelCalls);
+  expect(calls.map((c) => c.error)).toEqual(["HTTP 500", "HTTP 500"]);
+  expect(JSON.stringify(calls)).not.toMatch(/Banani/);
+});
+
 test("both models down: a person is asked, nothing changes, and the reply is in the customer's language", async () => {
-  s.model.modes.gemini = s.model.modes.groq = "http_500";
+  s.model.modes.main = s.model.modes.fallback = "http_500";
   const answer = await s.send("bytekart", "01766126116", 1, "ORD-1005 অর্ডারটা বাতিল করুন");
   expect(answer.body).toMatchObject({ status: "handed_over", actions: [{ type: "handover", reason: "model_unavailable" }] });
   expect(answer.body.reply).toMatch(/একজন প্রতিনিধি/);
@@ -144,7 +152,7 @@ test("a message that fails every time goes to a person instead of blocking the c
   await s.db.insert(t.messages).values({ ...customer, eventId: "bad", seq: 1, sentAt: new Date(), text: "x", attempts: 3 });
   await takeTurn(s, customer);
   expect((await s.db.select().from(t.messages))[0]).toMatchObject({ status: "handed_over", actions: [{ reason: "processing_failed" }] });
-  expect(s.model.requests.gemini).toBe(0);
+  expect(s.model.requests.main).toBe(0);
 });
 
 test("bad events are refused before anything is saved", async () => {
