@@ -8,3 +8,5 @@ coverage/
 .DS_Store
 web/dist/
 eval/results/
+deploy/.current
+deploy/.history

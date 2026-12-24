@@ -10,7 +10,8 @@
     "noUncheckedIndexedAccess": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "erasableSyntaxOnly": true
   },
-  "include": ["src", "web", "eval", "load", "tests", "*.ts"]
+  "include": ["src", "web", "eval", "load", "tests", "test-support", "*.ts"]
 }

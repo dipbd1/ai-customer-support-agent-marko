@@ -1,0 +1,93 @@
+# The whole system on one machine. Locally: docker compose up -d --build
+# On the server, compose.prod.yaml adds Caddy and closes the local port.
+name: support-agent
+
+x-app: &app
+  image: ${IMAGE:-support-agent}:${IMAGE_TAG:-local}
+  restart: unless-stopped
+  environment: &app-env
+    NODE_ENV: ${NODE_ENV:-development}
+    DATABASE_URL: postgres://agent_app:${APP_DB_PASSWORD:?copy .env.example to .env}@db:5432/support_agent
+    PAYMENTS_URL: http://payments:9000
+    GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    GEMINI_BASE_URL: ${GEMINI_BASE_URL:-https://generativelanguage.googleapis.com}
+    GROQ_API_KEY: ${GROQ_API_KEY:-}
+    GROQ_BASE_URL: ${GROQ_BASE_URL:-https://api.groq.com}
+    WEBHOOK_KEYS: ${WEBHOOK_KEYS:-}
+  networks: [private, outside]
+  logging: &logging
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env}
+      POSTGRES_DB: support_agent
+    volumes: [db:/var/lib/postgresql/data]
+    networks: [private]
+    healthcheck:
+      test: pg_isready -U postgres -d support_agent
+      interval: 2s
+      retries: 30
+    logging: *logging
+
+  # The client's provider, unchanged. It forgets everything when it restarts, so
+  # a deployment never touches this service.
+  payments:
+    image: python:3.13-alpine
+    restart: unless-stopped
+    command: python3 -u /app/mock_payments.py
+    volumes: [./payments:/app:ro]
+    networks: [private]
+    logging: *logging
+
+  # Runs once per deployment: migrations, roles, orders, policies, logins.
+  setup:
+    <<: *app
+    build: &build
+      context: .
+      args: { GIT_SHA: "${IMAGE_TAG:-local}" }
+    restart: "no"
+    command: node src/db/setup.ts
+    environment:
+      <<: *app-env
+      DATABASE_ADMIN_URL: postgres://postgres:${POSTGRES_PASSWORD}@db:5432/support_agent
+      STAFF_PASSWORD: ${STAFF_PASSWORD:-}
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: *app
+    ports: ["127.0.0.1:${PORT:-8080}:8080"]
+    stop_grace_period: 40s
+    depends_on:
+      setup: { condition: service_completed_successfully }
+    healthcheck:
+      test: wget -qO- http://127.0.0.1:8080/healthz
+      interval: 5s
+      retries: 10
+
+  worker:
+    <<: *app
+    command: node src/worker/main.ts
+    stop_grace_period: 40s
+    depends_on:
+      setup: { condition: service_completed_successfully }
+      payments: { condition: service_started }
+
+  # Only with "--profile stand-in": answers for the sample messages when there is no model key.
+  model-stand-in:
+    <<: *app
+    profiles: [stand-in]
+    command: node eval/serve-stub.ts
+    networks: [private]
+
+networks:
+  # No route to or from the internet. The database and the payment provider live only here.
+  private: { internal: true }
+  outside: {}
+
+volumes:
+  db:
