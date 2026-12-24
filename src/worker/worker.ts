@@ -1,6 +1,7 @@
 import type { Deps } from "../agent/deps.ts";
 import { sweepMessages } from "../agent/intake.ts";
 import { REFUND_QUEUE, type RefundJob } from "../db/jobs.ts";
+import { errorText } from "../log.ts";
 import { sendRefund, sweepRefunds, type RefundDeps } from "./refunds.ts";
 
 /** Starts sending refunds and picking up unfinished work. Returns a function that stops it cleanly. */
@@ -20,7 +21,7 @@ export async function startWorker(deps: Deps & RefundDeps) {
       const [messages, refunds] = [await sweepMessages(deps), await sweepRefunds(deps)];
       if (messages || refunds) console.log(`sweep: ${messages} customers and ${refunds} refunds picked up`);
     } catch (error) {
-      console.error("sweep failed:", error instanceof Error ? error.message : error);
+      console.error("sweep failed:", errorText(error));
     }
     if (!stopped) timer = setTimeout(run, deps.config.SWEEP_INTERVAL_MS);
   };

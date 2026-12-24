@@ -143,7 +143,7 @@ test("a message that fails every time goes to a person instead of blocking the c
   await s.db.insert(t.conversations).values(customer);
   await s.db.insert(t.messages).values({ ...customer, eventId: "bad", seq: 1, sentAt: new Date(), text: "x", attempts: 3 });
   await takeTurn(s, customer);
-  expect((await s.db.select().from(t.messages))[0]).toMatchObject({ status: "handed_over" });
+  expect((await s.db.select().from(t.messages))[0]).toMatchObject({ status: "handed_over", actions: [{ reason: "processing_failed" }] });
   expect(s.model.requests.gemini).toBe(0);
 });
 
@@ -152,5 +152,6 @@ test("bad events are refused before anything is saved", async () => {
   expect((await s.send("aurora", "123", 1, "hi")).status).toBe(400);
   expect((await s.send("aurora", "01711000001", 0, "hi")).status).toBe(400);
   expect((await s.call("POST", "/webhook", { hello: 1 })).status).toBe(400);
+  expect((await s.send("aurora", "01711000001", 1, "\u0000")).status).toBe(400);
   expect(await s.db.$count(t.messages)).toBe(0);
 });

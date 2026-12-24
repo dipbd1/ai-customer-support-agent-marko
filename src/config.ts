@@ -25,8 +25,12 @@ const schema = z.object({
   GROQ_BASE_URL: z.string().default("https://api.groq.com"),
   MODEL_TIMEOUT_MS: z.coerce.number().int().default(6_000),
 
-  /** One worker owns a customer for this long. Must be longer than both model timeouts together. */
-  TURN_LEASE_MS: z.coerce.number().int().default(30_000),
+  /**
+   * One worker owns a customer for this long. Longer than both model timeouts
+   * together, but shorter than WEBHOOK_WAIT_MS: after a crash, the repeated
+   * event can then take over and answer in the same call.
+   */
+  TURN_LEASE_MS: z.coerce.number().int().default(20_000),
   /** How long the webhook waits for an earlier message before saying so. */
   EARLIER_MESSAGE_WAIT_MS: z.coerce.number().int().default(3_000),
   /** After this, a missing earlier message is given up on and actions go to a person. */

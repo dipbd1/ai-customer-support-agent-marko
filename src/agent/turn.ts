@@ -165,10 +165,11 @@ async function commit(deps: Deps, turn: Turn, interpretation: Interpretation | n
     };
 
     if (!interpretation || !policy) {
+      const reason = interpretation ? "policy_silent" : message.attempts > MAX_TRIES ? "processing_failed" : "model_unavailable";
       await save({
-        code: interpretation ? "handover_no_policy_in_force" : "handover_model_unavailable",
+        code: `handover_${reason}`,
         orderId: null,
-        effects: [{ type: "handover", reason: interpretation ? "policy_silent" : "model_unavailable", orderId: null }],
+        effects: [{ type: "handover", reason, orderId: null }],
         reply: [{ key: interpretation ? "handover" : "model_unavailable" }],
       }, null);
     } else {

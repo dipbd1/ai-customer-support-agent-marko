@@ -7,6 +7,7 @@ import { sql } from "drizzle-orm";
 import { ZodError } from "zod";
 import type { Deps } from "../agent/deps.ts";
 import { EventRefused, eventSchema, handleEvent, lookUpAnswer } from "../agent/intake.ts";
+import { errorText } from "../log.ts";
 import { staffRoutes } from "./staff.ts";
 
 const WEB = fileURLToPath(new URL("../../web/dist", import.meta.url));
@@ -77,7 +78,7 @@ export function createApp(deps: Deps) {
     if (status && status >= 400 && status < 500) return void res.status(status).json({ error: "The request could not be read." });
 
     // Usually the database. 503 tells the sender to deliver the event again, which is safe.
-    console.error("request failed:", error instanceof Error ? (error.cause instanceof Error ? error.cause.message : error.message) : error);
+    console.error("request failed:", errorText(error));
     res.status(503).set("retry-after", "5").json({ error: "We could not save this. Please send it again." });
   });
   return app;

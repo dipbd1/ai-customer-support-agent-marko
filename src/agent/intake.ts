@@ -5,16 +5,18 @@ import { normalisePhone } from "../core/phone.ts";
 import { renderReply } from "../core/replies.ts";
 import { guessLanguage } from "../core/text.ts";
 import * as t from "../db/schema.ts";
+import { errorText } from "../log.ts";
 import type { Customer, Deps } from "./deps.ts";
 import { takeTurn, takeTurns } from "./turn.ts";
 
 export const eventSchema = z.object({
-  event_id: z.string().min(1).max(100),
+  event_id: z.string().regex(/^[\x21-\x7e]{1,100}$/, "must be 1 to 100 visible characters"),
   tenant: z.string().min(1).max(50),
   from: z.string().max(30),
   seq: z.number().int().min(1).max(2_000_000_000),
   sent_at: z.iso.datetime({ offset: true }),
-  text: z.string().min(1).max(4_000),
+  /** Postgres cannot store the NUL character, and no customer types it. */
+  text: z.string().max(4_000).transform((s) => s.replaceAll("\u0000", "").trim()).pipe(z.string().min(1)),
 });
 export type IncomingEvent = z.infer<typeof eventSchema>;
 
@@ -41,7 +43,7 @@ const POLL_MS = 150;
 /** Work that carries on after its webhook call was answered. Waited for when the process stops. */
 const background = new Set<Promise<unknown>>();
 function inBackground<T>(work: Promise<T>): Promise<T> {
-  const tracked = work.catch((e) => console.error("turn failed:", e.message)).finally(() => background.delete(tracked));
+  const tracked = work.catch((e) => console.error("turn failed:", errorText(e))).finally(() => background.delete(tracked));
   background.add(tracked);
   return work;
 }
@@ -149,6 +151,6 @@ export async function sweepMessages(deps: Deps): Promise<number> {
     where m.status = 'received' and m.received_at < now() - interval '5 seconds'
       and (c.lease_until is null or c.lease_until < now())`);
   const results = await Promise.allSettled(rows.map((r) => takeTurns(deps, r as unknown as Customer)));
-  for (const r of results) if (r.status === "rejected") console.error("sweep failed:", r.reason?.message);
+  for (const r of results) if (r.status === "rejected") console.error("sweep failed:", errorText(r.reason));
   return rows.length;
 }

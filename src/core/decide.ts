@@ -7,7 +7,7 @@ import { AUTO_REFUND_LIMIT_BDT, type Language, type Order, type Refund } from ".
 
 export type HandoverReason =
   | "customer_asked" | "policy_silent" | "data_problem" | "out_of_order" | "refund_rejected_before"
-  | "undo_cancel" | "not_received" | "topic_not_in_policy" | "model_unavailable" | "refund_before_delivery";
+  | "undo_cancel" | "not_received" | "topic_not_in_policy" | "model_unavailable" | "processing_failed" | "refund_before_delivery";
 
 export type Effect =
   | { type: "cancel_order"; orderId: string }

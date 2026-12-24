@@ -4,6 +4,7 @@ import { and, desc, eq, gt, ilike, inArray, isNull, or, sql } from "drizzle-orm"
 import { z } from "zod";
 import type { Deps } from "../agent/deps.ts";
 import { policyAt, policyProblems, policyRulesSchema, policyTextsSchema } from "../core/policy.ts";
+import { normalisePhone } from "../core/phone.ts";
 import type { RefundState } from "../core/types.ts";
 import { queueRefund } from "../db/jobs.ts";
 import * as t from "../db/schema.ts";
@@ -202,6 +203,15 @@ export function staffRoutes({ db, boss, config }: Deps): Router {
       ? await db.select().from(t.modelCalls).where(about(t.modelCalls)).orderBy(t.modelCalls.id).limit(50)
       : [];
     res.json({ decisions, model_calls: calls });
+  });
+
+  /** For the test message page: the number this customer's next message should have. */
+  router.get("/next-seq", async (req, res) => {
+    const { brand, phone } = z.object({ brand: z.string(), phone: z.string() }).parse(req.query);
+    const { rows } = await db.execute(sql`
+      select greatest(c.next_seq, (select coalesce(max(seq), 0) + 1 from messages m where m.brand = c.brand and m.phone = c.phone)) as seq
+      from conversations c where c.brand = ${brand} and c.phone = ${normalisePhone(phone)} and c.brand in ${staffOf(res).brands}`);
+    res.json({ seq: rows[0]?.seq ?? 1 });
   });
 
   router.get("/stats", async (_req, res) => {
