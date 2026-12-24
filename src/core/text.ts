@@ -22,3 +22,15 @@ export function normalise(text: string): string {
     .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ")
     .trim();
 }
+
+const BANGLISH_WORDS = new Set(
+  ("ami amar amake apnar apni tumi ta te er ki koto kobe kothay chai chaina korbo korte korben koren din diner taka ferot " +
+    "ache nai na hobe hoise hoyeche dibo den pathan ashbe asbe keno bhai apu eta oita chhera noshto bhanga").split(" "),
+);
+
+/** A rough guess for when no model is available to tell us. Two Bangla words in Latin letters are enough. */
+export function guessLanguage(text: string): "en" | "bn" | "banglish" {
+  if (hasBanglaScript(text)) return "bn";
+  const hits = normalise(text).split(" ").filter((w) => BANGLISH_WORDS.has(w)).length;
+  return hits >= 2 ? "banglish" : "en";
+}
