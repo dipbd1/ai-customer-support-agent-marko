@@ -1,0 +1,8 @@
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy api:8080 {
+		# While the API restarts, hold a request for a few seconds instead of failing it.
+		lb_try_duration 10s
+	}
+}
