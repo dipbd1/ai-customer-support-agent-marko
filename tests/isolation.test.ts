@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { asCustomer } from "../src/db/client.ts";
 import * as t from "../src/db/schema.ts";
-import { freshDatabase } from "./database.ts";
+import { freshDatabase } from "../test-support/database.ts";
 
 let d: Awaited<ReturnType<typeof freshDatabase>>;
 beforeAll(async () => { d = await freshDatabase(); });

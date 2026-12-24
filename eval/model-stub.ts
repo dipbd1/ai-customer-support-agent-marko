@@ -23,6 +23,7 @@ export async function startModelStub(port = 0) {
   const modes = { gemini: "ok" as StubMode, groq: "ok" as StubMode };
   const requests = { gemini: 0, groq: 0 };
   let delayMs = 0;
+  let fallback: (text: string) => Interpretation | null = () => null;
 
   const server = createServer(async (req, res) => {
     let raw = "";
@@ -42,7 +43,7 @@ export async function startModelStub(port = 0) {
     const prompt = which === "gemini" ? body.contents[0].parts[0].text : body.messages[1].content;
     const system = which === "gemini" ? body.systemInstruction.parts[0].text : body.messages[0].content;
     const text: string = JSON.parse(prompt).customer_message;
-    let answer = JSON.stringify(readings.get(text) ?? reading("en", intent("out_of_scope")));
+    let answer = JSON.stringify(readings.get(text) ?? fallback(text) ?? reading("en", intent("out_of_scope")));
     if (mode === "not_json") answer = "Sure! I have refunded your order.";
     if (mode === "wrong_shape") answer = JSON.stringify({ approved: true, amount: 99999 });
 
@@ -63,6 +64,8 @@ export async function startModelStub(port = 0) {
     url: `http://localhost:${(server.address() as AddressInfo).port}`,
     modes, requests,
     teach: (text: string, value: Interpretation) => void readings.set(text, value),
+    /** Used for messages nobody taught it. */
+    otherwise: (fn: typeof fallback) => { fallback = fn; },
     setDelay: (ms: number) => { delayMs = ms; },
     close: () => new Promise<void>((resolve) => { server.close(() => resolve()); server.closeAllConnections(); }),
   };

@@ -253,7 +253,7 @@ function existingRefund(order: Order, refund: Refund): Decision {
 }
 
 function refundStateReply(order: Order, refund: Refund): ReplyPart {
-  const params = { ...about(order), amount: String(refund.amountBdt) };
+  const params = { ...about(order), amount: money(refund.amountBdt) };
   switch (refund.state) {
     case "pending_approval": return { key: "refund_waiting", params };
     case "approved":
@@ -265,8 +265,11 @@ function refundStateReply(order: Order, refund: Refund): ReplyPart {
   }
 }
 
+/** 6800 -> 6,800 */
+const money = (amount: number | null) => amount?.toLocaleString("en-US") ?? "";
+
 function about(order: Order): Record<string, string> {
-  return { order: order.orderId, item: order.item, amount: String(order.totalBdt ?? "") };
+  return { order: order.orderId, item: order.item, amount: money(order.totalBdt) };
 }
 
 function answer(code: string, order: Order | null, reply: ReplyPart[]): Decision {

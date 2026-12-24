@@ -6,7 +6,7 @@ import { createBoss } from "../src/db/jobs.ts";
 import { providersFrom } from "../src/llm/providers.ts";
 import { PaymentProvider } from "../src/payments/provider.ts";
 import { startModelStub } from "../eval/model-stub.ts";
-import { freshDatabase } from "./database.ts";
+import { freshDatabase } from "../test-support/database.ts";
 import { startFakePayments } from "./fake-payments.ts";
 
 /** The whole service on a fresh database, with short timeouts and test doubles for the two outside systems. */
