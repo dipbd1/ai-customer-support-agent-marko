@@ -1,0 +1,48 @@
+name: Deploy or roll back
+
+# Runs after a release, or by hand with an earlier commit to roll back to it.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Full commit ID of a released version
+        required: true
+  workflow_call:
+    inputs:
+      tag: { type: string, required: true }
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency: { group: deploy }
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TAG: ${{ inputs.tag }}
+      SERVER: ${{ vars.DEPLOY_USER || 'ubuntu' }}@${{ vars.DEPLOY_HOST }}
+      IMAGE: ghcr.io/${{ github.repository }}
+    steps:
+      - name: Only accept a commit ID
+        run: '[[ "$TAG" =~ ^[0-9a-f]{40}$ ]]'
+      # The current scripts and Compose files are used even for an older image.
+      - uses: actions/checkout@v7
+      - name: Prepare SSH
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+      - name: Copy the Compose files
+        run: tar cz compose.yaml compose.prod.yaml deploy payments | ssh "$SERVER" 'mkdir -p support-agent && tar xz -C support-agent'
+      - name: Start the version, or go back if it is not healthy
+        run: |
+          printf '%s' "$REGISTRY_TOKEN" | ssh "$SERVER" "docker login ghcr.io -u '$GITHUB_ACTOR' --password-stdin"
+          ssh "$SERVER" "cd support-agent && IMAGE='$IMAGE' deploy/deploy.sh '$TAG'; code=\$?; docker logout ghcr.io; exit \$code"
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
