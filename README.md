@@ -7,7 +7,7 @@ An AI support agent for three retail brands: Aurora (fashion), ByteKart (electro
 | Report | What it covers |
 | --- | --- |
 | [Order cleaning](reports/order-cleaning.md) | What was fixed, rejected and left undecided in the export |
-| [Evaluation](reports/evaluation.md) | 48 cases, including our own attacks |
+| [Evaluation](reports/evaluation.md) | 54 cases, including our own attacks |
 | [Load test](reports/load-test.md) | 50 messages at once, repeats, two approvers, and killed processes |
 
 **Documents:** [architecture for 200 brands](docs/architecture.md), [incident postmortem](docs/incident-postmortem.md), [code review of the refund pull request](docs/code-review-refund.md), [team plan](docs/team-plan.md), [message to the head of operations](docs/client-message.md).
