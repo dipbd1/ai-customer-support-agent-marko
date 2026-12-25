@@ -56,7 +56,9 @@ export function createApp(deps: Deps) {
 
   app.get("/healthz", async (_req, res) => {
     await db.execute(sql`select 1`);
-    res.json({ ok: true, version: process.env.GIT_SHA ?? "dev", models: deps.providers.map((p) => p.model) });
+    // The provider's host only. Everyone can open this page, so no key or other setting belongs here.
+    const models = deps.providers.map((p) => ({ role: p.role, provider: p.name, model: p.model }));
+    res.json({ ok: true, version: process.env.GIT_SHA ?? "dev", models });
   });
 
   app.use("/api", staffRoutes(deps));
