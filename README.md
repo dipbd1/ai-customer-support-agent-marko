@@ -52,7 +52,7 @@ docker compose run --rm setup node src/db/reset.ts --yes
 
 ## Switch the model
 
-Any provider with an OpenAI-compatible API works. Set these lines in `.env` and run `docker compose up -d`. The settings starting with `LLM_FALLBACK_` do the same for the backup.
+Any provider with an OpenAI-compatible API works. Set these lines in `.env` and run `docker compose up -d`. The settings starting with `LLM_FALLBACK_` do the same for the backup. After a restart, open `/healthz` to see which provider is really in use, because values set in the terminal beat `.env`.
 
 **Gemini, then Groq (default).** Only the keys are needed:
 
