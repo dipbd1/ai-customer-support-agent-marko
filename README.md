@@ -10,7 +10,13 @@ An AI support agent for three retail brands: Aurora (fashion), ByteKart (electro
 | [Evaluation](reports/evaluation.md) | 54 cases, including our own attacks |
 | [Load test](reports/load-test.md) | 50 messages at once, repeats, two approvers, and killed processes |
 
-**Documents:** [architecture for 200 brands](docs/architecture.md), [incident postmortem](docs/incident-postmortem.md), [code review of the refund pull request](docs/code-review-refund.md), [team plan](docs/team-plan.md), [message to the head of operations](docs/client-message.md).
+| Document | What it covers | PDF |
+| --- | --- | --- |
+| [Architecture](docs/architecture.md) | Growing to 200 brands and 1 million messages a day | [PDF](docs/pdf/architecture.pdf) |
+| [Incident postmortem](docs/incident-postmortem.md) | The orders refunded twice, why, and the fix | [PDF](docs/pdf/incident-postmortem.pdf) |
+| [Code review](docs/code-review-refund.md) | Problems in `pr/refund.py`, by severity | [PDF](docs/pdf/code-review-refund.pdf) |
+| [Team plan](docs/team-plan.md) | Two junior engineers for two weeks | [PDF](docs/pdf/team-plan.pdf) |
+| [Client message](docs/client-message.md) | What is ready next week, what is not, and why | [PDF](docs/pdf/client-message.pdf) |
 
 ## Run it (about 5 minutes)
 
