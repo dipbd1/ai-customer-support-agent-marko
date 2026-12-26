@@ -2,7 +2,7 @@
 
 **The rule that does not change:** the model reads the message, plain code decides, and the database stops anything happening twice. Growth changes the plumbing around that rule, not the rule.
 
-**Size.** 1 million messages a day is about 12 a second. I plan for peaks of five times that, 60 a second. If a message takes about 2 seconds, 120 are in progress at peak. The peak factor and the 2 seconds are estimates until our load test replaces them.
+**Size.** 1 million messages a day is about 12 a second. I plan for peaks of five times that, 60 a second. A message took 1.2 seconds in our [evaluation](../reports/evaluation.md) with the real model, so about 70 are in progress at peak. The peak factor is an estimate.
 
 ```mermaid
 flowchart LR
@@ -45,16 +45,16 @@ flowchart LR
 
 ## Model choice and monthly cost
 
-One small model reads every message and returns structured data. I assume 1,200 input and 150 output tokens per message, **to be replaced with measured figures**.
+One small model reads every message and returns structured data. The main model passed all 54 evaluation cases, and its cost below is **measured** there. The backup's cost is an **estimate**, at 1,200 input and 150 output tokens per message.
 
 | Option | Per 1M tokens, in / out | Per message | Per month, 30M messages |
 |---|---|---|---|
 | Client's limit | | $0.005 | $150,000 |
-| **Gemini 3.1 Flash-Lite** (main) | $0.25 / $1.50 | $0.000525 | **$15,750** |
-| GPT-OSS 120B on Groq (backup) | $0.33 / $0.71 | $0.000503 | $15,075 |
+| **Gemini 3.1 Flash-Lite** (main) | $0.25 / $1.50 | $0.00049 (measured) | **$14,700** |
+| GPT-OSS 120B on Groq (backup) | $0.33 / $0.71 | $0.0005 (estimate) | $15,075 |
 
-- **The backup is for outages, not savings.** Groq's standard limit of 250,000 tokens a minute covers about 185 messages a minute, against 3,600 at peak. A higher limit must be agreed before launch; until then most messages in a peak outage go to a human.
-- **Hosting is not priced yet.** The load test will show how many messages one worker handles.
+- **The backup is for outages, not savings.** Groq's standard limit of 250,000 tokens a minute covers about 185 messages a minute (estimate), against 3,600 at peak. A higher limit must be agreed before launch; until then most messages in a peak outage go to a human.
+- **Hosting is not priced yet.** In our local [load test](../reports/load-test.md), 50 messages at once were all answered within 1.9 seconds, with a stand-in for the model. A test on the real server must show how many messages one worker handles.
 - **To spend less:** answer simple messages, such as a bare order ID, with fixed rules and no model call.
 
 Prices: [Google](https://aistudio.google.com/docs/pricing) and [Groq](https://console.groq.com/docs/models), checked 24 December 2026.
