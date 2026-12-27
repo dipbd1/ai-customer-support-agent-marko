@@ -12,6 +12,7 @@ An AI support agent for three retail brands: Aurora (fashion), ByteKart (electro
 
 | Document | What it covers | PDF |
 | --- | --- | --- |
+| [Deployment and maintenance](docs/deployment-and-maintenance.md) | Update, roll back, back up and fix the live server, step by step | |
 | [Architecture](docs/architecture.md) | Growing to 200 brands and 1 million messages a day | [PDF](docs/pdf/architecture.pdf) |
 | [Incident postmortem](docs/incident-postmortem.md) | The orders refunded twice, why, and the fix | [PDF](docs/pdf/incident-postmortem.pdf) |
 | [Code review](docs/code-review-refund.md) | Problems in `pr/refund.py`, by severity | [PDF](docs/pdf/code-review-refund.pdf) |
@@ -197,7 +198,9 @@ To change a table, edit `src/db/schema.ts` and run `npm run db:generate -- --nam
 
 `deploy/deploy.sh <commit>` starts that version and goes back to the previous one if it is not healthy. To roll back by hand, run the "Deploy or roll back" workflow with an earlier commit ID. The payment provider's container is never restarted by a deployment, because it keeps its records in memory.
 
-**Server setup, once**
+The live server is updated by hand for now: see the [deployment and maintenance guide](docs/deployment-and-maintenance.md).
+
+**Automatic deployment from GitHub, once**
 
 1. A Linux server (x86 or Arm) with Docker, ports 80 and 443 open, and a domain name that points to it.
 2. On the server, create `support-agent/.env` from `.env.example`, with `SITE_ADDRESS` set.
