@@ -20,6 +20,8 @@ if (!process.argv.includes("--yes")) {
 try { process.loadEnvFile(".env"); } catch { /* the variables may already be set */ }
 const BASE = process.env.BASE_URL ?? `http://localhost:${process.env.PORT ?? 8080}`;
 const PASSWORD = process.env.STAFF_PASSWORD!;
+/** The same setting as the service, "aurora:key1,bytekart:key2,...". Empty when the webhook is open. */
+const KEYS = new Map((process.env.WEBHOOK_KEYS ?? "").split(",").filter(Boolean).map((pair) => pair.split(":").map((x) => x.trim()) as [string, string]));
 
 const docker = (...args: string[]) => execFileSync("docker", ["compose", ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 const query = <T>(sql: string): T[] =>
@@ -33,7 +35,7 @@ async function call(path: string, body?: unknown, cookie = "") {
   try {
     const r = await fetch(BASE + path, {
       method: body === undefined ? "GET" : "POST",
-      headers: { "content-type": "application/json", cookie },
+      headers: { "content-type": "application/json", cookie, "x-webhook-key": KEYS.get((body as { tenant?: string })?.tenant ?? "") ?? "" },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     return { status: r.status, body: await r.json() as any, ms: performance.now() - started, cookie: r.headers.getSetCookie()[0]?.split(";")[0] ?? "" };

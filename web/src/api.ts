@@ -8,10 +8,10 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T = any>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+export async function api<T = any>(method: "GET" | "POST", path: string, body?: unknown, extraHeaders: Record<string, string> = {}): Promise<T> {
   const response = await fetch(path, {
     method,
-    headers: body === undefined ? {} : { "content-type": "application/json" },
+    headers: body === undefined ? extraHeaders : { "content-type": "application/json", ...extraHeaders },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const data = await response.json().catch(() => ({}));
