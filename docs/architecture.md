@@ -54,7 +54,7 @@ One small model reads every message and returns structured data. The main model 
 | GPT-OSS 120B on Groq (backup) | $0.33 / $0.71 | $0.0005 (estimate) | $15,075 |
 
 - **The backup is for outages, not savings.** Groq's standard limit of 250,000 tokens a minute covers about 185 messages a minute (estimate), against 3,600 at peak. A higher limit must be agreed before launch; until then most messages in a peak outage go to a human.
-- **Hosting is not priced yet.** In our local [load test](../reports/load-test.md), 50 messages at once were all answered within 1.9 seconds, with a stand-in for the model. A test on the real server must show how many messages one worker handles.
+- **Hosting is not priced yet.** In our [load test](../reports/load-test.md) on the live server (2 CPUs, 2 GB of memory), 50 messages at once were all answered within 4.8 seconds with the real model. A longer test must show how many messages one worker handles.
 - **To spend less:** answer simple messages, such as a bare order ID, with fixed rules and no model call.
 
 Prices: [Google](https://aistudio.google.com/docs/pricing) and [Groq](https://console.groq.com/docs/models), checked 24 December 2026.
