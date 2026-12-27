@@ -127,16 +127,17 @@ sh deploy/deploy.sh $(cat deploy/.current)
 ```
 
 - **Model key:** `LLM_API_KEY`. Create keys and set their limits at [OpenRouter](https://openrouter.ai/settings/keys). Send a test message, below, before you disable the old key.
+- **Webhook keys:** `WEBHOOK_KEYS`, one per brand, or empty for an open webhook. See [the webhook key](../README.md#the-webhook-key). Whoever sends messages needs the new keys at the same moment.
 - **Another model or a backup model:** see "Switch the model" in the [README](../README.md#switch-the-model).
 - **Do not change** `POSTGRES_PASSWORD` here. The database keeps its first password, so the app could no longer set itself up.
 - **`STAFF_PASSWORD`** needs one more step, below.
 
 ## Send a test message
 
-**Mac.** Use a new `event_id` each time, because a repeated one returns the saved reply. This stays in the app's records as a message.
+**Mac.** Use a new `event_id` each time, because a repeated one returns the saved reply. This stays in the app's records as a message. If webhook keys are on, put ByteKart's key after `x-webhook-key:`.
 
 ```sh
-curl https://163-52-42-96.sslip.io/webhook -H 'content-type: application/json' -d '{"event_id":"check-'$(date +%s)'","tenant":"bytekart","from":"+88017'$(date +%s | tail -c 9)'","seq":1,"sent_at":"2026-12-27T10:00:00+06:00","text":"Do you give 2 year warranty on the monitor?"}'
+curl https://163-52-42-96.sslip.io/webhook -H 'content-type: application/json' -H 'x-webhook-key: ' -d '{"event_id":"check-'$(date +%s)'","tenant":"bytekart","from":"+88017'$(date +%s | tail -c 9)'","seq":1,"sent_at":"2026-12-27T10:00:00+06:00","text":"Do you give 2 year warranty on the monitor?"}'
 ```
 
 A working model gives `"status":"done"`. If it says `model_unavailable`, see [Problems](#problems-and-what-to-do).

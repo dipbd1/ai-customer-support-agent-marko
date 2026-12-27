@@ -5,7 +5,7 @@ import { State } from "./parts.tsx";
 
 interface Line { text: string; status?: string; reply?: string; actions?: { type: string }[]; eventId?: string; brand: string }
 
-/** Sends real events to the webhook, as a messaging channel would. Only useful while the webhook is open. */
+/** Sends real events to the webhook, as a messaging channel would. The brand's key is needed only when WEBHOOK_KEYS is set. */
 export function TryIt({ me }: { me: Me }) {
   const [lines, setLines] = useState<Line[]>([]);
   const [busy, setBusy] = useState(false);
@@ -20,7 +20,7 @@ export function TryIt({ me }: { me: Me }) {
       const seq = Number(form.seq) || (await api<{ seq: number }>("GET", next)).seq;
       const answer = await api("POST", "/webhook", {
         event_id: eventId, tenant: form.brand, from: form.phone, seq, sent_at: new Date().toISOString(), text: form.text,
-      });
+      }, form.key ? { "x-webhook-key": form.key } : {});
       setLines((l) => [...l, { text: form.text!, brand: form.brand!, eventId, ...answer }]);
       (element.elements.namedItem("text") as HTMLInputElement).value = "";
     } catch (e) {
@@ -35,6 +35,7 @@ export function TryIt({ me }: { me: Me }) {
           <label>Brand<select name="brand">{me.brands.map((b) => <option key={b} value={b}>{brandName(b)}</option>)}</select></label>
           <label>Customer phone<input name="phone" defaultValue="+8801711000001" required /></label>
           <label>Message number (seq)<input type="number" name="seq" min={1} placeholder="Next in order" /></label>
+          <label>Webhook key<input name="key" type="password" autoComplete="off" placeholder="Only if one is set" /></label>
         </div>
         <label>Message<input name="text" required maxLength={4000} autoComplete="off" /></label>
         <div className="actions"><button disabled={busy}>{busy ? "Waiting for the reply…" : "Send"}</button>
